@@ -606,6 +606,10 @@
 
   /* ---------- reveal on scroll ---------- */
   var reveals = [].slice.call(document.querySelectorAll(".reveal"));
+  function inView(el, topRatio, bottomRatio){
+    var vh = window.innerHeight, r = el.getBoundingClientRect();
+    return r.top < vh * topRatio && r.bottom > vh * bottomRatio;
+  }
   function revealCheck(){
     var vh = window.innerHeight;
     reveals.forEach(function(el){
@@ -613,6 +617,7 @@
       var r = el.getBoundingClientRect();
       if (r.top < vh * 0.82 && r.bottom > 0) el.classList.add("in");
     });
+    if (typeof playMessage === "function" && inView(bubble, 0.9, 0.1)) playMessage();
   }
   window.addEventListener("scroll", revealCheck, {passive:true});
   window.addEventListener("resize", revealCheck);
@@ -678,6 +683,11 @@
       })(i);
     }
   }
+
+  /* ---------- safety net: never leave the message hidden ---------- */
+  setTimeout(function(){
+    if (inView(bubble, 0.95, 0.05)) playMessage();
+  }, 2600);
 
   /* ---------- section observer ---------- */
   if ("IntersectionObserver" in window){
