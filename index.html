@@ -282,25 +282,20 @@
   }
   #gate.gone{opacity:0;visibility:hidden;pointer-events:none}
   .gate-card{
-    width:100%;max-width:400px;text-align:center;
-    padding:34px 22px 26px;border-radius:24px;
+    width:100%;max-width:340px;text-align:center;
+    padding:30px 20px 22px;border-radius:24px;
     background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
     border:1px solid rgba(216,178,115,.22);
     box-shadow:0 30px 80px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06);
     backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)
   }
-  .gate-mark{font-size:26px;color:var(--gold);margin-bottom:12px;line-height:1}
-  .gate-q{
-    margin:0 0 6px;font-size:clamp(23px,6.6vw,28px);font-weight:700;line-height:1.6;
-  }
-  .gate-sub{margin:0 0 22px;font-size:13.5px;color:var(--muted)}
+  .gate-mark{font-size:22px;color:var(--gold);margin-bottom:20px;line-height:1;opacity:.9}
   #answer{
-    width:100%;padding:15px 14px;border-radius:14px;
+    width:100%;padding:16px 14px;border-radius:14px;letter-spacing:.34em;
     background:rgba(0,0,0,.34);border:1px solid rgba(216,178,115,.28);
     color:var(--cream);font-family:inherit;font-size:18px;text-align:center;
     outline:none;transition:border-color .3s,box-shadow .3s
   }
-  #answer::placeholder{color:rgba(164,143,109,.75);font-size:15px}
   #answer:focus{border-color:rgba(216,178,115,.6);box-shadow:0 0 0 4px rgba(216,178,115,.1)}
   #openBtn{
     margin-top:12px;width:100%;padding:15px 14px;border:0;border-radius:14px;
@@ -312,8 +307,6 @@
   #openBtn:hover{filter:brightness(1.05)}
   .gate-msg{min-height:24px;margin:12px 0 0;font-size:14px;color:#e7a9a2;opacity:0;transition:opacity .3s}
   .gate-msg.on{opacity:1}
-  .gate-hint{min-height:20px;margin:2px 0 0;font-size:12.5px;color:var(--muted);opacity:0;transition:opacity .5s}
-  .gate-hint.on{opacity:1}
   .shake{animation:shake .42s ease}
   @keyframes shake{
     0%,100%{transform:translateX(0)}
@@ -469,17 +462,14 @@
 <div id="sparks" aria-hidden="true"></div>
 
 <!-- gate -->
-<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateQ">
+<div id="gate" role="dialog" aria-modal="true" aria-label="قفل">
   <div class="gate-card" id="gateCard">
     <div class="gate-mark" aria-hidden="true">✦</div>
-    <h2 class="gate-q gold-text" id="gateQ">احنا بدأنا إمتى؟</h2>
-    <p class="gate-sub">اكتب التاريخ عشان تفتح</p>
     <form id="gateForm" autocomplete="off" novalidate>
-      <input id="answer" type="text" inputmode="text" dir="auto" placeholder="يوم / شهر / سنة" aria-label="التاريخ" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input id="answer" type="password" inputmode="numeric" dir="ltr" aria-label="كلمة السر" autocomplete="off" autocapitalize="off" spellcheck="false">
       <button id="openBtn" type="submit">افتح</button>
     </form>
     <p class="gate-msg" id="gateMsg" role="status" aria-live="polite"></p>
-    <p class="gate-hint" id="gateHint"></p>
   </div>
 </div>
 
@@ -549,7 +539,6 @@
   var gate = document.getElementById("gate"),
       gateCard = document.getElementById("gateCard"),
       gateMsg = document.getElementById("gateMsg"),
-      gateHint = document.getElementById("gateHint"),
       answer = document.getElementById("answer"),
       story = document.getElementById("story"),
       welcome = document.getElementById("welcome"),
@@ -563,19 +552,8 @@
       .replace(/[\u06F0-\u06F9]/g, function(c){ return String(c.charCodeAt(0) - 0x06F0); });
   }
   function accepted(raw){
-    var s = String(raw || "").trim();
-    if (!s) return false;
-    var latin = toLatin(s);
-    var groups = latin.match(/\d+/g) || [];
-    var joined = groups.join("");
-    if (["2482014","24082014","20140824","20142408"].indexOf(joined) !== -1) return true;
-    var soft = latin.replace(/[إأآا]/g,"ا").replace(/[ىي]/g,"ي").replace(/\s+/g," ").toLowerCase();
-    if (/(اغسطس|أغسطس|august)/.test(soft) && groups.indexOf("24") !== -1 && groups.indexOf("2014") !== -1) return true;
-    if (groups.length === 3 &&
-        groups.indexOf("24") !== -1 &&
-        (groups.indexOf("8") !== -1 || groups.indexOf("08") !== -1) &&
-        groups.indexOf("2014") !== -1) return true;
-    return false;
+    var s = toLatin(String(raw || "")).replace(/[\s\u200e\u200f\u061c]/g, "");
+    return s === "2027";
   }
 
   document.getElementById("gateForm").addEventListener("submit", function(e){
@@ -584,7 +562,6 @@
     if (accepted(answer.value)){
       unlocked = true;
       gateMsg.classList.remove("on");
-      gateHint.classList.remove("on");
       gate.classList.add("gone");
       welcome.classList.add("on");
       setTimeout(function(){ welcomeText.classList.add("on"); }, 220);
@@ -598,15 +575,11 @@
       }, reduce ? 400 : 2400);
     } else {
       fails++;
-      gateMsg.textContent = fails === 1 ? "مش ده التاريخ… فكّر تاني." : "لأ، جرّب تاني.";
+      gateMsg.textContent = "مش صح";
       gateMsg.classList.add("on");
       gateCard.classList.remove("shake");
       void gateCard.offsetWidth;
       gateCard.classList.add("shake");
-      if (fails >= 3){
-        gateHint.textContent = "فكّر في اليوم اللي زياد جه فيه الدنيا.";
-        gateHint.classList.add("on");
-      }
       answer.select && answer.select();
     }
   });
