@@ -116,6 +116,7 @@
   }
   .unit .lbl{display:block;font-size:11px;color:var(--muted);margin-top:2px}
   .cd-note{margin:26px 0 0;font-size:14.5px;color:var(--muted);min-height:1.6em}
+  #locked[hidden]{display:none !important}
   .scroll-hint{margin-top:34px;display:inline-flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);font-size:12px;letter-spacing:.18em}
   .scroll-hint i{display:block;width:1px;height:34px;background:linear-gradient(180deg,rgba(216,178,115,.7),rgba(216,178,115,0));animation:drop 2.4s var(--ease) infinite}
   @keyframes drop{0%{opacity:0;transform:translateY(-6px)}40%{opacity:1}100%{opacity:0;transform:translateY(10px)}}
@@ -357,9 +358,11 @@
         <div class="unit"><span class="num" id="s">—</span><span class="lbl">ثانية</span></div>
       </div>
       <p class="cd-note" id="cdNote"></p>
-      <span class="scroll-hint">انزل تحت <i></i></span>
+      <span class="scroll-hint" id="scrollHint" style="visibility:hidden">انزل تحت <i></i></span>
     </div>
   </section>
+
+  <div id="locked" hidden>
 
   <!-- 2 · message arrives -->
   <section class="stage" id="s-message">
@@ -458,6 +461,8 @@
     </div>
   </section>
 
+  </div><!-- /#locked -->
+
 </main>
 
 <div id="sparks" aria-hidden="true"></div>
@@ -522,6 +527,7 @@
       elD.textContent = ar(0,2); elH.textContent = ar(0,2);
       elM.textContent = ar(0,2); elS.textContent = ar(0,2);
       note.textContent = "السنة بدأت. كل سنة وانت طيب يا زياد.";
+      revealRest();
       return;
     }
     var d = Math.floor(diff/86400000);
@@ -533,8 +539,21 @@
     elM.textContent = ar(m,2);
     elS.textContent = ar(s,2);
   }
+  var lockedWrap = document.getElementById("locked"),
+      scrollHint = document.getElementById("scrollHint"),
+      restUnlocked = false;
+
+  function revealRest(){
+    if (restUnlocked) return;
+    restUnlocked = true;
+    lockedWrap.removeAttribute("hidden");
+    if (scrollHint) scrollHint.style.visibility = "visible";
+    setTimeout(function(){ revealCheck(); }, 60);
+  }
+
   tick();
   setInterval(tick, 1000);
+  if (Date.now() >= target) revealRest();
 
   /* ---------- gate ---------- */
   var gate = document.getElementById("gate"),
